@@ -3,8 +3,9 @@ import android.app.*;
 import android.service.notification.*;
 
 public class Listener extends NotificationListenerService {
-  static class Target { String name; Notification.Action action; }
+  static class Target { String name, app; Notification.Action action; }
   static Target latest;
+  static final java.util.LinkedHashMap<String, Target> chats = new java.util.LinkedHashMap<>();
   String seen = "";
 
   public void onNotificationPosted(StatusBarNotification n) {
@@ -22,6 +23,10 @@ public class Listener extends NotificationListenerService {
       latest = new Target();
       latest.name = from.toString();
       latest.action = a;
+      latest.app = p;
+      String key = p.equals("com.instagram.android") ? latest.name + " (IG)" : latest.name;
+      chats.remove(key);
+      chats.put(key, latest);
       if (WatchService.live != null) WatchService.live.notifyWatch(latest.name, text.toString());
       return;
     }

@@ -18,6 +18,15 @@ public class MainActivity extends Activity {
     button(l, "Send test", () -> { if (WatchService.live != null) WatchService.live.notifyWatch("Phone test", "Hello from my app"); });
     button(l, "Stop", () -> { stopService(new Intent(this, WatchService.class)); show("Stopped"); });
     button(l, "Message access", () -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
+    EditText key = new EditText(this);
+    key.setHint("Paste Gemini API key");
+    key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    l.addView(key);
+    button(l, "Save AI key", () -> {
+      getSharedPreferences("ai", MODE_PRIVATE).edit().putString("key", key.getText().toString().trim()).apply();
+      key.setText("");
+      show("Key saved");
+    });
     log = new TextView(this);
     log.setTextSize(18);
     log.setText(last);

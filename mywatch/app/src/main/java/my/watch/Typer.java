@@ -9,6 +9,7 @@ class Typer {
   char mode = 'L';
   boolean minusRoot;
   List<String[]> items = new ArrayList<>();
+  Listener.Target chosen;
   Typer(String[] w) { words = w; }
 
   String frag() { return draft.substring(draft.lastIndexOf(' ') + 1); }
@@ -38,6 +39,8 @@ class Typer {
     add("send", ""); add("space", "");
     for (String w : s) add("word", w);
     add("clear", "");
+    add("app", "WhatsApp");
+    add("app", "Instagram");
     if (!s.isEmpty()) idx = 2;
   }
   void close() { mode = 'L'; pos = 0; }
@@ -66,6 +69,16 @@ class Typer {
       switch (kind) {
         case "send": String t = draft.trim(); draft = ""; close(); return t.isEmpty() ? null : t;
         case "space": space(); close(); break;
+        case "app":
+          String p = val.equals("WhatsApp") ? "com.whatsapp" : "com.instagram.android";
+          items.clear(); idx = 0;
+          for (Map.Entry<String, Listener.Target> e : Listener.chats.entrySet())
+            if (e.getValue().app.equals(p)) items.add(0, new String[]{"chat", e.getKey()});
+          while (items.size() > 10) items.remove(10);
+          if (items.isEmpty()) add("none", "");
+          break;
+        case "chat": chosen = Listener.chats.get(val); close(); break;
+        case "none": close(); break;
         case "word": draft = draft.substring(0, draft.length() - frag().length()) + val + " "; close(); break;
         case "clear": draft = ""; close(); break;
         case "bs": if (!draft.isEmpty()) draft = draft.substring(0, draft.length() - 1); break;
@@ -85,14 +98,17 @@ class Typer {
     String s;
     if (mode == 'L') {
       String c = ring().get(pos);
-      s = tail(draft, 17) + "[" + (c.equals("SP") ? "_" : c) + "]" + (suggestions().isEmpty() ? "" : " +");
+      s = (draft.isEmpty() && chosen != null ? "to " + chosen.name + " " : tail(draft, 17)) + "[" + (c.equals("SP") ? "_" : c) + "]" + (suggestions().isEmpty() ? "" : " +");
     } else {
       String kind = items.get(idx)[0], val = items.get(idx)[1];
       switch (kind) {
         case "send": s = "SEND? play=yes"; break;
         case "space": s = "SPACE? play=yes"; break;
         case "clear": s = "CLEAR ALL? play=yes"; break;
-        case "word": s = tail(val, 10) + " " + (idx - 1) + "/" + (items.size() - 3) + " play=add"; break;
+        case "word": s = tail(val, 10) + " " + (idx - 1) + "/" + suggestions().size() + " play=add"; break;
+        case "app": s = val + " > play=open"; break;
+        case "chat": s = val; break;
+        case "none": s = "No chats yet"; break;
         case "bs": s = tail(draft, 12) + "< play=del"; break;
         default: s = tail(draft, 10) + "[" + val + "] play=add";
       }
