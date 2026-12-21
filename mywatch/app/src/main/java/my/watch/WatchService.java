@@ -22,6 +22,12 @@ public class WatchService extends Service {
   public IBinder onBind(Intent i) { return null; }
 
   public int onStartCommand(Intent i, int flags, int id) {
+    Bundle result = i == null ? null : i.getBundleExtra("result");
+    if (result != null) {
+      String out = (result.getString("stdout", "") + " " + result.getString("stderr", "") + " " + result.getString("errmsg", "")).trim();
+      if (live != null) live.notifyWatch("Termux", out.isEmpty() ? "Done" : out);
+      return START_STICKY;
+    }
     if (live != null) return START_STICKY;
     NotificationManager nm = getSystemService(NotificationManager.class);
     nm.createNotificationChannel(new NotificationChannel("w", "Watch", NotificationManager.IMPORTANCE_LOW));
@@ -140,8 +146,9 @@ public class WatchService extends Service {
         write(f01, hex("000001000000"));
         if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
+          if (typer.draft.isEmpty()) target = Listener.latest;
           String sent = typer.press(d[8]);
-          if (sent != null) { MainActivity.show("Sent: " + sent); notifyWatch("You typed", sent); }
+          if (sent != null) { MainActivity.show("Sent: " + sent); route(sent); }
           redraw = true; pump();
         }
       }
@@ -171,7 +178,52 @@ public class WatchService extends Service {
     pump();
   }
 
+  Listener.Target target;
+  String pending;
+  int job;
+
+  // "?question" asks the AI, "!command" runs in Termux after "y", anything else replies to a message
+  void route(String t) {
+    String home = "/data/data/com.termux/files/home/";
+    String cmd = pending;
+    pending = null;
+    if (cmd != null && t.equals("y")) termux("-c", cmd);
+    else if (t.startsWith("?")) termux(home + "ai.sh", t.substring(1).trim());
+    else if (t.startsWith("!")) {
+      pending = t.substring(1).trim();
+      notifyWatch("Run it? send y", pending);
+    } else if (target == null) notifyWatch("Not sent", "No message to reply to yet");
+    else try {
+      Bundle b = new Bundle();
+      for (RemoteInput r : target.action.getRemoteInputs()) b.putCharSequence(r.getResultKey(), t);
+      Intent fill = new Intent();
+      RemoteInput.addResultsToIntent(target.action.getRemoteInputs(), fill, b);
+      target.action.actionIntent.send(this, 0, fill);
+      notifyWatch("Replied to " + target.name, t);
+    } catch (Exception e) { notifyWatch("Not sent", "Reply expired"); }
+  }
+
+  void termux(String... args) {
+    try {
+      PendingIntent back = PendingIntent.getService(this, ++job, new Intent(this, WatchService.class).setData(android.net.Uri.parse("job:" + System.nanoTime())),
+          PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_MUTABLE);
+      Intent i = new Intent("com.termux.RUN_COMMAND").setClassName("com.termux", "com.termux.app.RunCommandService");
+      i.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
+      i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", args);
+      i.putExtra("com.termux.RUN_COMMAND_BACKGROUND", true);
+      i.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", back);
+      startForegroundService(i);
+    } catch (Exception e) { notifyWatch("Termux failed", String.valueOf(e.getMessage())); }
+  }
+
+  static String cut(String s, int max) {
+    while (s.getBytes().length > max) s = s.substring(0, s.length() - 1);
+    return s;
+  }
+
   void notifyWatch(String from, String text) {
+    from = cut(from, 24);
+    text = cut(text, 120);
     byte[] inner = join(field(1, "whats app"), field(2, "com.whatsapp"), field(3, from), field(4, text), field(5, "t"));
     messages.add(join(hex("010008"), varint(179), field(13, field(2, inner))));
     pump();

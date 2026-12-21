@@ -2,5 +2,6 @@ plugins { id 'com.android.application' }
 android {
   namespace 'my.watch'
   compileSdk 34
+  signingConfigs { debug { storeFile file('debug.keystore') } }
   defaultConfig { applicationId 'my.watch'; minSdk 26; targetSdk 34; versionCode 1; versionName '1' }
 }

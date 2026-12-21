@@ -17,14 +17,15 @@ public class MainActivity extends Activity {
     button(l, "Start", () -> startForegroundService(new Intent(this, WatchService.class)));
     button(l, "Send test", () -> { if (WatchService.live != null) WatchService.live.notifyWatch("Phone test", "Hello from my app"); });
     button(l, "Stop", () -> { stopService(new Intent(this, WatchService.class)); show("Stopped"); });
+    button(l, "Message access", () -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
     log = new TextView(this);
     log.setTextSize(18);
     log.setText(last);
     l.addView(log);
     setContentView(l);
     if (Build.VERSION.SDK_INT >= 31)
-      requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.POST_NOTIFICATIONS"}, 1);
-    else requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 1);
+      requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.POST_NOTIFICATIONS", "com.termux.permission.RUN_COMMAND"}, 1);
+    else requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "com.termux.permission.RUN_COMMAND"}, 1);
   }
   void button(LinearLayout l, String name, Runnable r) {
     Button x = new Button(this);
