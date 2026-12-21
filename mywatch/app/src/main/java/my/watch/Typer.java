@@ -11,6 +11,7 @@ class Typer {
   List<String[]> items = new ArrayList<>();
   Listener.Target chosen;
   String after = "";
+  String app = "msg"; // msg, search or edit
   Typer(String[] w) { words = w; }
 
   String frag() { return draft.substring(draft.lastIndexOf(' ') + 1); }
@@ -37,12 +38,22 @@ class Typer {
     mode = owner; items.clear(); idx = 0; minusRoot = owner == '-';
     if (minusRoot) { add("bs", ""); return; }
     List<String> s = suggestions();
+    if (!app.equals("msg")) {
+      add("space", "");
+      for (String w : s) add("word", w);
+      if (!s.isEmpty()) idx = 1;
+      add("do", app.equals("search") ? "Search" : "Save note"); add("clear", ""); add("cursor", ""); add("do", "Exit");
+      return;
+    }
     add("send", ""); add("space", "");
     for (String w : s) add("word", w);
     add("clear", "");
     add("app", "WhatsApp");
     add("app", "Instagram");
     add("cursor", "");
+    add("do", "Save note");
+    add("do", "Notepad");
+    add("do", "Game");
     if (!s.isEmpty()) idx = 2;
   }
   void close() { mode = 'L'; pos = 0; }
@@ -69,7 +80,7 @@ class Typer {
     } else if (code == 3 || code == 4) {
       if (minusRoot) {
         minusRoot = false; items.clear(); idx = 0;
-        for (char c : (code == 4 ? ".,?!'-:;()@/&\"" : "1234567890").toCharArray()) add(code == 4 ? "punct" : "digit", "" + c);
+        for (char c : (code == 4 ? ".,?!'-:;()@/&\"_$" : "1234567890").toCharArray()) add(code == 4 ? "punct" : "digit", "" + c);
       } else idx = (idx + (code == 4 ? 1 : items.size() - 1)) % items.size();
     } else if (code == 5 || code == 6) {
       char key = code == 5 ? '+' : '-';
@@ -78,6 +89,7 @@ class Typer {
       String kind = items.get(idx)[0], val = items.get(idx)[1];
       switch (kind) {
         case "send": String t = (draft + after).trim(); draft = after = ""; close(); return t.isEmpty() ? null : t;
+        case "do": close(); return "#do:" + val;
         case "space": space(); close(); break;
         case "app":
           String p = val.equals("WhatsApp") ? "com.whatsapp" : "com.instagram.android";
@@ -121,9 +133,10 @@ class Typer {
       String kind = items.get(idx)[0], val = items.get(idx)[1];
       switch (kind) {
         case "send": s = "SEND? play=yes"; break;
+        case "do": s = val + " play=yes"; break;
         case "space": s = "SPACE? play=yes"; break;
         case "clear": s = "CLEAR ALL? play=yes"; break;
-        case "word": s = tail(val, 10) + " " + (idx - 1) + "/" + suggestions().size() + " play=add"; break;
+        case "word": s = tail(val, 16) + " play=add"; break;
         case "app": s = val + " > play=open"; break;
         case "chat": s = val; break;
         case "cursor": s = "MOVE CURSOR play=yes"; break;

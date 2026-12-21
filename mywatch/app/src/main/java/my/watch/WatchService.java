@@ -35,6 +35,7 @@ public class WatchService extends Service {
     live = this;
     try { typer = new Typer(new Scanner(getAssets().open("words.txt")).nextLine().split(" ")); }
     catch (Exception e) { throw new RuntimeException(e); }
+    Apps.load(this, typer);
     bt = getSystemService(BluetoothManager.class).getAdapter();
     Listener.load(this);
     scan();
@@ -148,7 +149,7 @@ public class WatchService extends Service {
         if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
           if ((typer.draft + typer.after).isEmpty() && typer.chosen == null) target = Listener.latest;
-          String sent = typer.press(d[8]);
+          String sent = Apps.press(this, typer, d[8]);
           if (typer.chosen != null) target = typer.chosen;
           if (sent != null) typer.chosen = null;
           if (sent != null) { MainActivity.show("Sent: " + sent); route(sent); }
@@ -169,7 +170,7 @@ public class WatchService extends Service {
     sending = messages.poll();
     if (sending == null) {
       if (!redraw) return;
-      redraw = false; sending = screen(typer.line());
+      redraw = false; sending = screen(Apps.line(this, typer));
     }
     tries = 0; hello();
   }

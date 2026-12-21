@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
       Listener.load(this);
       show("Names saved");
     });
+    button(l, "Debug", () -> startActivity(new Intent(this, DebugActivity.class)));
     log = new TextView(this);
     log.setTextSize(18);
     log.setText(last);
