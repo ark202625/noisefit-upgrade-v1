@@ -1,0 +1,103 @@
+package my.watch;
+import java.util.*;
+
+// keys: 1/2 confirm, 3 previous, 4 next, 5 volume up, 6 volume down
+class Typer {
+  final String[] words;
+  String draft = "";
+  int pos, idx;
+  char mode = 'L';
+  boolean minusRoot;
+  List<String[]> items = new ArrayList<>();
+  Typer(String[] w) { words = w; }
+
+  String frag() { return draft.substring(draft.lastIndexOf(' ') + 1); }
+  List<String> suggestions() {
+    List<String> s = new ArrayList<>();
+    String f = frag();
+    for (String w : words) if (!f.isEmpty() && s.size() < 8 && w.startsWith(f) && !w.equals(f)) s.add(w);
+    return s;
+  }
+  List<String> ring() {
+    String f = frag();
+    Map<String, Double> m = new LinkedHashMap<>();
+    for (int i = 0; i < words.length; i++)
+      if (words[i].startsWith(f) && words[i].length() > f.length())
+        m.merge(words[i].substring(f.length(), f.length() + 1), 1.0 / (i + 1), Double::sum);
+    List<String> r = new ArrayList<>(m.keySet());
+    r.sort((a, b) -> Double.compare(m.get(b), m.get(a)));
+    for (char c = 'a'; c <= 'z'; c++) if (!m.containsKey("" + c)) r.add("" + c);
+    r.add("SP");
+    return r;
+  }
+  void add(String kind, String val) { items.add(new String[]{kind, val}); }
+  void open(char owner) {
+    mode = owner; items.clear(); idx = 0; minusRoot = owner == '-';
+    if (minusRoot) { add("bs", ""); return; }
+    List<String> s = suggestions();
+    add("send", ""); add("space", "");
+    for (String w : s) add("word", w);
+    add("clear", "");
+    if (!s.isEmpty()) idx = 2;
+  }
+  void close() { mode = 'L'; pos = 0; }
+  void space() { if (!draft.isEmpty() && !draft.endsWith(" ")) draft += " "; }
+
+  String press(int code) {
+    boolean ok = code == 1 || code == 2;
+    if (mode == 'L') {
+      List<String> r = ring();
+      if (code == 3 || code == 4) pos = (pos + (code == 4 ? 1 : r.size() - 1)) % r.size();
+      else if (code == 5 || code == 6) open(code == 5 ? '+' : '-');
+      else if (ok) {
+        if (r.get(pos).equals("SP")) space(); else draft += r.get(pos);
+        pos = 0;
+      }
+    } else if (code == 3 || code == 4) {
+      if (minusRoot) {
+        minusRoot = false; items.clear(); idx = 0;
+        for (char c : (code == 4 ? ".,?!'-:;()@/&\"" : "1234567890").toCharArray()) add(code == 4 ? "punct" : "digit", "" + c);
+      } else idx = (idx + (code == 4 ? 1 : items.size() - 1)) % items.size();
+    } else if (code == 5 || code == 6) {
+      char key = code == 5 ? '+' : '-';
+      if (key == mode) close(); else open(key);
+    } else if (ok) {
+      String kind = items.get(idx)[0], val = items.get(idx)[1];
+      switch (kind) {
+        case "send": String t = draft.trim(); draft = ""; close(); return t.isEmpty() ? null : t;
+        case "space": space(); close(); break;
+        case "word": draft = draft.substring(0, draft.length() - frag().length()) + val + " "; close(); break;
+        case "clear": draft = ""; close(); break;
+        case "bs": if (!draft.isEmpty()) draft = draft.substring(0, draft.length() - 1); break;
+        case "digit": draft += val; break;
+        case "punct":
+          if (".,?!:;)".contains(val) && draft.endsWith(" ")) draft = draft.substring(0, draft.length() - 1);
+          draft += val;
+          if (".,?!:;".contains(val)) draft += " ";
+          close();
+      }
+    }
+    return null;
+  }
+
+  static String tail(String s, int n) { return s.substring(Math.max(0, s.length() - n)); }
+  String line() {
+    String s;
+    if (mode == 'L') {
+      String c = ring().get(pos);
+      s = tail(draft, 17) + "[" + (c.equals("SP") ? "_" : c) + "]" + (suggestions().isEmpty() ? "" : " +");
+    } else {
+      String kind = items.get(idx)[0], val = items.get(idx)[1];
+      switch (kind) {
+        case "send": s = "SEND? play=yes"; break;
+        case "space": s = "SPACE? play=yes"; break;
+        case "clear": s = "CLEAR ALL? play=yes"; break;
+        case "word": s = tail(val, 10) + " " + (idx - 1) + "/" + (items.size() - 3) + " play=add"; break;
+        case "bs": s = tail(draft, 12) + "< play=del"; break;
+        default: s = tail(draft, 10) + "[" + val + "] play=add";
+      }
+      s = mode + " " + s;
+    }
+    return s.substring(0, Math.min(26, s.length()));
+  }
+}

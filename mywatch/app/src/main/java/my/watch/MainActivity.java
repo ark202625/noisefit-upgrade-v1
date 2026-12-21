@@ -1,0 +1,35 @@
+package my.watch;
+import android.app.Activity;
+import android.content.Intent;
+import android.os.*;
+import android.widget.*;
+
+public class MainActivity extends Activity {
+  static TextView log;
+  static String last = "Press Start";
+  static void show(String s) { last = s; if (log != null) log.setText(s); }
+
+  public void onCreate(Bundle b) {
+    super.onCreate(b);
+    LinearLayout l = new LinearLayout(this);
+    l.setOrientation(LinearLayout.VERTICAL);
+    l.setPadding(40, 120, 40, 40);
+    button(l, "Start", () -> startForegroundService(new Intent(this, WatchService.class)));
+    button(l, "Send test", () -> { if (WatchService.live != null) WatchService.live.notifyWatch("Phone test", "Hello from my app"); });
+    button(l, "Stop", () -> { stopService(new Intent(this, WatchService.class)); show("Stopped"); });
+    log = new TextView(this);
+    log.setTextSize(18);
+    log.setText(last);
+    l.addView(log);
+    setContentView(l);
+    if (Build.VERSION.SDK_INT >= 31)
+      requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.POST_NOTIFICATIONS"}, 1);
+    else requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 1);
+  }
+  void button(LinearLayout l, String name, Runnable r) {
+    Button x = new Button(this);
+    x.setText(name);
+    x.setOnClickListener(v -> { try { r.run(); } catch (Exception e) { show("Allow the permissions first: " + e.getMessage()); } });
+    l.addView(x);
+  }
+}
