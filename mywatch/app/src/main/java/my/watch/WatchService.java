@@ -146,7 +146,7 @@ public class WatchService extends Service {
         write(f01, hex("000001000000"));
         if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
-          if (typer.draft.isEmpty() && typer.chosen == null) target = Listener.latest;
+          if ((typer.draft + typer.after).isEmpty() && typer.chosen == null) target = Listener.latest;
           String sent = typer.press(d[8]);
           if (typer.chosen != null) target = typer.chosen;
           if (sent != null) typer.chosen = null;

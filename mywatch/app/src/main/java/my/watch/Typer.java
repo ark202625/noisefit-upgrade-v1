@@ -10,6 +10,7 @@ class Typer {
   boolean minusRoot;
   List<String[]> items = new ArrayList<>();
   Listener.Target chosen;
+  String after = "";
   Typer(String[] w) { words = w; }
 
   String frag() { return draft.substring(draft.lastIndexOf(' ') + 1); }
@@ -41,6 +42,7 @@ class Typer {
     add("clear", "");
     add("app", "WhatsApp");
     add("app", "Instagram");
+    add("cursor", "");
     if (!s.isEmpty()) idx = 2;
   }
   void close() { mode = 'L'; pos = 0; }
@@ -48,6 +50,14 @@ class Typer {
 
   String press(int code) {
     boolean ok = code == 1 || code == 2;
+    if (mode == 'C') {
+      if (code == 3) {
+        if (!draft.isEmpty()) { after = tail(draft, 1) + after; draft = draft.substring(0, draft.length() - 1); }
+      } else if (code == 4) {
+        if (!after.isEmpty()) { draft += after.charAt(0); after = after.substring(1); }
+      } else close();
+      return null;
+    }
     if (mode == 'L') {
       List<String> r = ring();
       if (code == 3 || code == 4) pos = (pos + (code == 4 ? 1 : r.size() - 1)) % r.size();
@@ -67,7 +77,7 @@ class Typer {
     } else if (ok) {
       String kind = items.get(idx)[0], val = items.get(idx)[1];
       switch (kind) {
-        case "send": String t = draft.trim(); draft = ""; close(); return t.isEmpty() ? null : t;
+        case "send": String t = (draft + after).trim(); draft = after = ""; close(); return t.isEmpty() ? null : t;
         case "space": space(); close(); break;
         case "app":
           String p = val.equals("WhatsApp") ? "com.whatsapp" : "com.instagram.android";
@@ -80,7 +90,8 @@ class Typer {
         case "chat": chosen = Listener.chats.get(val); close(); break;
         case "none": close(); break;
         case "word": draft = draft.substring(0, draft.length() - frag().length()) + val + " "; close(); break;
-        case "clear": draft = ""; close(); break;
+        case "clear": draft = after = ""; close(); break;
+        case "cursor": mode = 'C'; break;
         case "bs": if (!draft.isEmpty()) draft = draft.substring(0, draft.length() - 1); break;
         case "digit": draft += val; break;
         case "punct":
@@ -96,9 +107,16 @@ class Typer {
   static String tail(String s, int n) { return s.substring(Math.max(0, s.length() - n)); }
   String line() {
     String s;
+    if (mode == 'C') {
+      s = "<> " + tail(draft, 11) + "|" + after;
+      return s.substring(0, Math.min(26, s.length()));
+    }
     if (mode == 'L') {
       String c = ring().get(pos);
-      s = (draft.isEmpty() && chosen != null ? "to " + chosen.name + " " : tail(draft, 17)) + "[" + (c.equals("SP") ? "_" : c) + "]" + (suggestions().isEmpty() ? "" : " +");
+      String k = "[" + (c.equals("SP") ? "_" : c) + "]";
+      if (chosen != null && draft.isEmpty() && after.isEmpty()) s = k + " to " + chosen.name;
+      else if (after.isEmpty()) s = tail(draft, 17) + k + (suggestions().isEmpty() ? "" : " +");
+      else s = tail(draft, 12) + k + after;
     } else {
       String kind = items.get(idx)[0], val = items.get(idx)[1];
       switch (kind) {
@@ -108,6 +126,7 @@ class Typer {
         case "word": s = tail(val, 10) + " " + (idx - 1) + "/" + suggestions().size() + " play=add"; break;
         case "app": s = val + " > play=open"; break;
         case "chat": s = val; break;
+        case "cursor": s = "MOVE CURSOR play=yes"; break;
         case "none": s = "No chats yet"; break;
         case "bs": s = tail(draft, 12) + "< play=del"; break;
         default: s = tail(draft, 10) + "[" + val + "] play=add";
