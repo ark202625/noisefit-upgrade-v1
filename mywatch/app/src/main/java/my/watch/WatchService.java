@@ -138,6 +138,7 @@ public class WatchService extends Service {
       if (Arrays.equals(d, hex("000000000100"))) write(f01, hex("000001010000"));
       else if (d.length > 1 && d[0] == 1 && d[1] == 0) {
         write(f01, hex("000001000000"));
+        if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
           String sent = typer.press(d[8]);
           if (sent != null) { MainActivity.show("Sent: " + sent); notifyWatch("You typed", sent); }
