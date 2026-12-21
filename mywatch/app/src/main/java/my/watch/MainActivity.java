@@ -27,11 +27,23 @@ public class MainActivity extends Activity {
       key.setText("");
       show("Key saved");
     });
+    EditText people = new EditText(this);
+    people.setHint("wa, mom, 919876543210");
+    people.setMinLines(3);
+    people.setText(getSharedPreferences("contacts", 0).getString("list", ""));
+    l.addView(people);
+    button(l, "Save names", () -> {
+      getSharedPreferences("contacts", 0).edit().putString("list", people.getText().toString()).apply();
+      Listener.load(this);
+      show("Names saved");
+    });
     log = new TextView(this);
     log.setTextSize(18);
     log.setText(last);
     l.addView(log);
-    setContentView(l);
+    ScrollView sv = new ScrollView(this);
+    sv.addView(l);
+    setContentView(sv);
     if (Build.VERSION.SDK_INT >= 31)
       requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.POST_NOTIFICATIONS", "com.termux.permission.RUN_COMMAND"}, 1);
     else requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "com.termux.permission.RUN_COMMAND"}, 1);

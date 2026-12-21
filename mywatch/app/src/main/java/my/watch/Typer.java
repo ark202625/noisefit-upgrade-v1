@@ -84,7 +84,7 @@ class Typer {
           items.clear(); idx = 0;
           for (Map.Entry<String, Listener.Target> e : Listener.chats.entrySet())
             if (e.getValue().app.equals(p)) items.add(0, new String[]{"chat", e.getKey()});
-          while (items.size() > 10) items.remove(10);
+          while (items.size() > 20) items.remove(20);
           if (items.isEmpty()) add("none", "");
           break;
         case "chat": chosen = Listener.chats.get(val); close(); break;
