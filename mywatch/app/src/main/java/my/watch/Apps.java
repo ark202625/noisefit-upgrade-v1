@@ -25,7 +25,14 @@ class Apps {
     String out = null;
     boolean ok = code == 1 || code == 2;
     int step = code == 4 ? 1 : -1;
-    if (state.equals("game")) game(t, code);
+    if (state.equals("library")) {
+      if (code == 3 || code == 4) sel = 1 - sel;
+      else if (!ok) state = "type";
+      else if (sel == 0) { state = "game"; playing = false; }
+      else { state = "run"; Run.open(c); }
+    } else if (state.equals("run")) {
+      if (code == 5 || code == 6) state = "type"; else Run.press(c, code);
+    } else if (state.equals("game")) game(t, code);
     else if (state.equals("results")) {
       if (code == 3 || code == 4) sel = (sel + step + found.size()) % found.size();
       else if (ok && found.get(sel) >= 0) { note = found.get(sel); state = "view"; sel = 0; sure = false; }
@@ -66,7 +73,7 @@ class Apps {
     if (what.equals("Notepad")) {
       keptDraft = t.draft; keptAfter = t.after;
       t.draft = t.after = ""; t.app = "search"; note = -1;
-    } else if (what.equals("Game")) { state = "game"; playing = false; }
+    } else if (what.equals("Game")) { state = "library"; sel = 0; }
     else if (what.equals("Exit")) leave(t);
     else if (what.equals("Search")) {
       found.clear();
@@ -124,7 +131,9 @@ class Apps {
 
   static String line(Context c, Typer t) {
     String s;
-    if (state.equals("game"))
+    if (state.equals("library")) s = "< " + (sel == 0 ? "Blackjack" : "Runner") + " > play=open";
+    else if (state.equals("run")) s = Run.line();
+    else if (state.equals("game"))
       s = playing ? "You" + you + " D" + dealer + " <hit stand>"
           : (result.isEmpty() ? "Blackjack" : result + " " + you + ":" + dealer) + " $" + chips + " play";
     else if (state.equals("results"))

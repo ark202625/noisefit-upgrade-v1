@@ -9,7 +9,7 @@ public class DebugActivity extends Activity {
       + " │  ├ find: space, words, search, clear, cursor, exit\n │  └ edit: space, words, save, clear, cursor, exit\n"
       + " └ - : backspace (play)\n    ├ next: . , ? ! ' - : ; ( ) @ / & \" _ $\n    └ previous: 1 2 3 4 5 6 7 8 9 0\n"
       + "note opened\n ├ previous/next: text, EDIT, DELETE, EXIT\n └ play: choose (delete asks twice)\n"
-      + "game\n ├ play: deal\n ├ previous: hit\n ├ next: stand\n └ +/- : leave\n";
+      + "runner\n ├ next: step, previous: back\n ├ play: jump 2\n └ +/- : leave\nblackjack\n ├ play: deal\n ├ previous: hit\n ├ next: stand\n └ +/- : leave\n";
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
