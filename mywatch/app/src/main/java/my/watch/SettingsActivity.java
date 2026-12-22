@@ -72,6 +72,8 @@ public class SettingsActivity extends Activity {
           .createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_REDIRECTION), 3);
     });
 
+    MainActivity.button(this, l, "End keypad call", Phone::end);
+
     title("Messages");
     MainActivity.button(this, l, "Allow message access", () -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
     EditText people = new EditText(this);

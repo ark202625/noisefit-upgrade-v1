@@ -11,6 +11,7 @@
   <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>
   <queries><package android:name="com.termux"/></queries>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.MANAGE_OWN_CALLS"/>
   <application android:label="noisePulse" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -19,6 +20,9 @@
     <activity android:name=".SettingsActivity"/>
     <activity android:name=".TestsActivity"/>
     <service android:name=".WatchService" android:foregroundServiceType="connectedDevice" android:exported="false"/>
+    <service android:name=".Phone" android:exported="true" android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+      <intent-filter><action android:name="android.telecom.ConnectionService"/></intent-filter>
+    </service>
     <service android:name=".Calls" android:exported="true" android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
       <intent-filter><action android:name="android.telecom.CallRedirectionService"/></intent-filter>
     </service>

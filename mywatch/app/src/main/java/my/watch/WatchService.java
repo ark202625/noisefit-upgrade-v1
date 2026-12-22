@@ -44,6 +44,7 @@ public class WatchService extends Service {
 
   public void onDestroy() {
     live = null;
+    Phone.end();
     h.removeCallbacksAndMessages(null);
     if (scanner != null && bt.isEnabled()) scanner.stopScan(found);
     if (gatt != null) gatt.close();
@@ -167,8 +168,17 @@ public class WatchService extends Service {
   }
 
   void keypad(String digits) {
-    typer.draft += digits;
+    typer.draft += MultiTap.dialled(digits);
     Apps.log(this, "keypad " + digits);
+    redraw = true; pump();
+  }
+
+  final MultiTap tap9 = new MultiTap();
+  void key(char k) {
+    boolean was = tap9.letters;
+    typer.draft = tap9.press(k, SystemClock.uptimeMillis(), typer.draft);
+    Apps.log(this, "keypad key " + k);
+    if (was != tap9.letters) MainActivity.show(tap9.letters ? "Keypad: letters" : "Keypad: numbers");
     redraw = true; pump();
   }
 
