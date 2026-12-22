@@ -42,7 +42,7 @@ public class Listener extends NotificationListenerService {
       String key = p.equals("com.instagram.android") ? latest.name + " (IG)" : latest.name;
       chats.remove(key);
       chats.put(key, latest);
-      if (WatchService.live != null) WatchService.live.notifyWatch(latest.name, text.toString());
+      if (WatchService.live != null && getSharedPreferences("set", 0).getBoolean(p.equals("com.whatsapp") ? "wa" : "ig", true)) WatchService.live.notifyWatch(latest.name, text.toString());
       return;
     }
   }

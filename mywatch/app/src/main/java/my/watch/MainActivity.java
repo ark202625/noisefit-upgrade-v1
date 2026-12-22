@@ -9,6 +9,10 @@ public class MainActivity extends Activity {
   static String last = "Press Start";
   static void show(String s) { last = s; if (log != null) log.setText(s); }
 
+  static void theme(Activity a) {
+    a.setTheme(a.getSharedPreferences("ui", 0).getBoolean("dark", false) ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light);
+  }
+
   static Button button(Activity a, LinearLayout l, String name, Runnable r) {
     Button x = new Button(a);
     x.setText(name);
@@ -18,6 +22,7 @@ public class MainActivity extends Activity {
   }
 
   public void onCreate(Bundle b) {
+    theme(this);
     super.onCreate(b);
     LinearLayout l = new LinearLayout(this);
     l.setOrientation(LinearLayout.VERTICAL);

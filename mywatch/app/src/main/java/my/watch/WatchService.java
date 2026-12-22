@@ -172,7 +172,7 @@ public class WatchService extends Service {
     if (sending == null) {
       if (!redraw) return;
       redraw = false; sending = screen(Apps.line(this, typer));
-      if (Run.flashed) { Run.flashed = false; h.postDelayed(() -> { redraw = true; pump(); }, 1500); }
+      if (Run.flashed) { Run.flashed = false; h.postDelayed(() -> { redraw = true; pump(); }, getSharedPreferences("set", 0).getInt("flash", 1500)); }
     }
     tries = 0; hello();
   }
@@ -307,6 +307,9 @@ public class WatchService extends Service {
   void audioTest() {
     for (android.media.AudioDeviceInfo d : getSystemService(android.media.AudioManager.class).getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS))
       Apps.log(this, "audio out type " + d.getType() + " " + d.getProductName());
+    if (Build.VERSION.SDK_INT >= 31)
+      for (android.media.AudioDeviceInfo d : getSystemService(android.media.AudioManager.class).getAvailableCommunicationDevices())
+        Apps.log(this, "call device type " + d.getType() + " " + d.getProductName());
     speak("Audio test", true);
   }
 
@@ -317,8 +320,8 @@ public class WatchService extends Service {
     android.media.AudioDeviceInfo watch = null;
     java.util.List<android.media.AudioDeviceInfo> ds = Build.VERSION.SDK_INT >= 31 ? am.getAvailableCommunicationDevices()
         : java.util.Arrays.asList(am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS));
-    for (android.media.AudioDeviceInfo d : ds) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) watch = d;
-    if (watch == null) { if (force) notifyWatch("Audio", "Watch is not a call-audio device"); return; }
+    for (android.media.AudioDeviceInfo d : ds) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO && String.valueOf(d.getProductName()).toLowerCase().matches(".*(color|pulse|noise).*")) watch = d;
+    if (watch == null) { if (force) notifyWatch("Audio", "Watch not offered as audio to apps"); return; }
     am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
     if (Build.VERSION.SDK_INT >= 31) am.setCommunicationDevice(watch);
     else { am.startBluetoothSco(); am.setBluetoothScoOn(true); }
@@ -370,7 +373,7 @@ public class WatchService extends Service {
     java.util.List<String> parts = new java.util.ArrayList<>();
     text = text.trim();
     while (parts.size() < 8 && !text.isEmpty()) {
-      String p = cut(text, 150);
+      String p = cut(text, getSharedPreferences("set", 0).getInt("part", 150));
       int sp = p.lastIndexOf(' ');
       if (p.length() < text.length() && sp > p.length() / 2) p = p.substring(0, sp);
       if (p.isEmpty()) break;
@@ -379,7 +382,7 @@ public class WatchService extends Service {
     }
     for (int n = 0; n < parts.size(); n++) {
       String title = parts.size() > 1 ? from + " " + (n + 1) + "/" + parts.size() : from, part = parts.get(n);
-      h.postDelayed(() -> sendOne(title, part), n * 4000L);
+      h.postDelayed(() -> sendOne(title, part), n * getSharedPreferences("set", 0).getInt("gap", 4) * 1000L);
     }
   }
 

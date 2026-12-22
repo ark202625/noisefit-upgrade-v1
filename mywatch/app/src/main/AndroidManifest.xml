@@ -11,12 +11,13 @@
   <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>
   <queries><package android:name="com.termux"/></queries>
   <uses-permission android:name="android.permission.INTERNET"/>
-  <application android:label="My Watch" android:allowBackup="false">
+  <application android:label="noisePulse" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <activity android:name=".DebugActivity"/>
     <activity android:name=".SettingsActivity"/>
+    <activity android:name=".TestsActivity"/>
     <service android:name=".WatchService" android:foregroundServiceType="connectedDevice" android:exported="false"/>
     <service android:name=".Listener" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>

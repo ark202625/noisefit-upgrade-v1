@@ -12,6 +12,7 @@ public class DebugActivity extends Activity {
       + "runner\n ├ next: step, previous: back\n ├ play: jump 2\n └ +/- : leave\nblackjack\n ├ play: deal\n ├ previous: hit\n ├ next: stand\n └ +/- : leave\n";
 
   public void onCreate(Bundle b) {
+    MainActivity.theme(this);
     super.onCreate(b);
     StringBuilder s = new StringBuilder(TREE);
     s.append("\nGAME chips ").append(Apps.prefs(this).getInt("chips", 100)).append(", best ").append(Apps.prefs(this).getInt("best", 100));
