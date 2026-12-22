@@ -111,7 +111,7 @@ public class WatchService extends Service {
     public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
       byte[] v = c.getValue().clone();
       String u = c.getUuid().toString();
-      h.post(() -> received(u, v));
+      h.post(() -> { try { received(u, v); } catch (Exception e) { Apps.log(WatchService.this, "ERROR " + e); } });
     }
   };
 

@@ -57,6 +57,7 @@ class Apps {
     else if (now.endsWith(" ") && !before.endsWith(" ")) text = now;
     if (text == null || t.app.equals("search")) return;
     String[] parts = text.toLowerCase().trim().split("[^a-z]+");
+    if (parts.length == 0) return;
     String w = parts[parts.length - 1];
     if (w.length() < 2) return;
     try {
