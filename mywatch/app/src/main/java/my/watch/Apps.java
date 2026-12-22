@@ -42,7 +42,7 @@ class Apps {
       out = t.press(code);
       if (out != null && out.startsWith("#do:")) { act(c, t, out.substring(4)); out = null; }
     }
-    log(c, "key " + code + " -> " + line(c, t));
+    log(c, "key " + code + " -> " + (state.equals("run") ? "run" : line(c, t)));
     prefs(c).edit().putString("state", state).putString("app", t.app).putString("draft", t.draft).putString("after", t.after)
         .putString("kd", keptDraft).putString("ka", keptAfter).putInt("note", note).putInt("chips", chips).putInt("best", best).apply();
     return out;
@@ -75,6 +75,11 @@ class Apps {
       t.draft = t.after = ""; t.app = "search"; note = -1;
     } else if (what.equals("Game")) { state = "library"; sel = 0; }
     else if (what.equals("Exit")) leave(t);
+    else if (what.equals("Voice")) {
+      boolean on = !prefs(c).getBoolean("speak", false);
+      prefs(c).edit().putBoolean("speak", on).apply();
+      if (WatchService.live != null) WatchService.live.notifyWatch("Voice", on ? "Spoken answers ON" : "Spoken answers OFF");
+    }
     else if (what.equals("Search")) {
       found.clear();
       for (int i = a.length() - 1; i >= 0; i--)

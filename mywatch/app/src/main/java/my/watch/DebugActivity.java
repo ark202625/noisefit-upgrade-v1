@@ -5,7 +5,7 @@ import android.widget.*;
 
 public class DebugActivity extends Activity {
   static final String TREE = "KEYS\n"
-      + "typing\n ├ previous/next: pick letter\n ├ play: add it\n ├ + : functions\n │  ├ messages: send, space, words, clear, chats, cursor, save note, notepad, game\n"
+      + "typing\n ├ previous/next: pick letter\n ├ play: add it\n ├ + : functions\n │  ├ messages: send, space, words, clear, cursor, save note, Messages > (WhatsApp, Instagram), Apps > (Notepad, Game)\n"
       + " │  ├ find: space, words, search, clear, cursor, exit\n │  └ edit: space, words, save, clear, cursor, exit\n"
       + " └ - : backspace (play)\n    ├ next: . , ? ! ' - : ; ( ) @ / & \" _ $\n    └ previous: 1 2 3 4 5 6 7 8 9 0\n"
       + "note opened\n ├ previous/next: text, EDIT, DELETE, EXIT\n └ play: choose (delete asks twice)\n"

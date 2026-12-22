@@ -98,6 +98,7 @@ public class WatchService extends Service {
         for (BluetoothGattService s : g.getServices())
           for (BluetoothGattCharacteristic c : s.getCharacteristics()) {
             String u = c.getUuid().toString();
+            Apps.log(WatchService.this, "char " + u + " props " + c.getProperties());
             if (u.startsWith("16186f01")) f01 = c;
             if (u.startsWith("16186f02")) f02 = c;
             if (u.startsWith("16186f0") || u.equals(uuid("0000aa03"))) subscribe(c);
@@ -171,6 +172,7 @@ public class WatchService extends Service {
     if (sending == null) {
       if (!redraw) return;
       redraw = false; sending = screen(Apps.line(this, typer));
+      if (Run.flashed) { Run.flashed = false; h.postDelayed(() -> { redraw = true; pump(); }, 1500); }
     }
     tries = 0; hello();
   }
@@ -245,7 +247,7 @@ public class WatchService extends Service {
         }
       } catch (Exception e) { out = "No answer. Check internet."; }
       String answer = out;
-      h.post(() -> { if (live != null) live.notifyWatch("AI", answer); });
+      h.post(() -> { if (live != null) { live.notifyWatch("AI", answer); live.speak(answer); } });
     }).start();
   }
 
@@ -297,6 +299,25 @@ public class WatchService extends Service {
       String text = out;
       h.post(() -> { if (live != null) live.notifyWatch(u, text); });
     }).start();
+  }
+
+  android.speech.tts.TextToSpeech tts;
+  void speak(String s) { speak(s, false); }
+
+  void audioTest() {
+    for (android.media.AudioDeviceInfo d : getSystemService(android.media.AudioManager.class).getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS))
+      Apps.log(this, "audio out type " + d.getType() + " " + d.getProductName());
+    speak("Audio test", true);
+  }
+
+  void speak(String s, boolean force) {
+    if (!force && !getSharedPreferences("apps", 0).getBoolean("speak", false)) return;
+    boolean routed = false;
+    for (android.media.AudioDeviceInfo d : getSystemService(android.media.AudioManager.class).getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS))
+      if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) routed = true;
+    if (!routed) { if (force) notifyWatch("Audio", "Watch is not a Bluetooth audio device"); return; }
+    if (tts != null) tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "w");
+    else tts = new android.speech.tts.TextToSpeech(this, st -> tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "w"));
   }
 
   void termux(String... args) {

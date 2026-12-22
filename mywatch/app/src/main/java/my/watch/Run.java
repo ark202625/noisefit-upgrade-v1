@@ -5,6 +5,7 @@ import java.util.Random;
 // side-scrolling jumper on one line: . ground, o coin, ^ spike, E enemy, F flag
 class Run {
   static String map, msg = "";
+  static boolean flashed;
   static int level, pos, lives, coins;
 
   static SharedPreferences prefs(Context c) { return c.getSharedPreferences("run", 0); }
@@ -57,7 +58,8 @@ class Run {
   }
 
   static String line() {
-    String s = msg + "L" + level + " x" + lives + " $" + coins + " @" + map.substring(Math.min(pos + 1, map.length()));
+    if (!msg.isEmpty()) { String m = msg.trim(); msg = ""; flashed = true; return m; }
+    String s = "L" + level + " x" + lives + " $" + coins + " @" + map.substring(Math.min(pos + 1, map.length()));
     return s.substring(0, Math.min(26, s.length()));
   }
 }

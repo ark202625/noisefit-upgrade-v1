@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
       show("Names saved");
     });
     button(l, "Debug", () -> startActivity(new Intent(this, DebugActivity.class)));
+    button(l, "Audio test", () -> { if (WatchService.live != null) WatchService.live.audioTest(); });
     log = new TextView(this);
     log.setTextSize(18);
     log.setText(last);

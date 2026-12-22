@@ -48,12 +48,10 @@ class Typer {
     add("send", ""); add("space", "");
     for (String w : s) add("word", w);
     add("clear", "");
-    add("app", "WhatsApp");
-    add("app", "Instagram");
     add("cursor", "");
     add("do", "Save note");
-    add("do", "Notepad");
-    add("do", "Game");
+    add("group", "Messages");
+    add("group", "Apps");
     if (!s.isEmpty()) idx = 2;
   }
   void close() { mode = 'L'; pos = 0; }
@@ -90,6 +88,11 @@ class Typer {
       switch (kind) {
         case "send": String t = (draft + after).trim(); draft = after = ""; close(); return t.isEmpty() ? null : t;
         case "do": close(); return "#do:" + val;
+        case "group":
+          items.clear(); idx = 0;
+          if (val.equals("Messages")) { add("app", "WhatsApp"); add("app", "Instagram"); }
+          else { add("do", "Notepad"); add("do", "Game"); add("do", "Voice"); }
+          break;
         case "space": space(); close(); break;
         case "app":
           String p = val.equals("WhatsApp") ? "com.whatsapp" : "com.instagram.android";
@@ -134,6 +137,7 @@ class Typer {
       switch (kind) {
         case "send": s = "SEND? play=yes"; break;
         case "do": s = val + " play=yes"; break;
+        case "group": s = val + " > play=open"; break;
         case "space": s = "SPACE? play=yes"; break;
         case "clear": s = "CLEAR ALL? play=yes"; break;
         case "word": s = tail(val, 16) + " play=add"; break;
