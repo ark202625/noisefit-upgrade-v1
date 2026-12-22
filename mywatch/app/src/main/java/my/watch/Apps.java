@@ -39,13 +39,32 @@ class Apps {
       else state = "type";
     } else if (state.equals("view")) view(c, t, code);
     else {
+      String before = t.draft + t.after;
       out = t.press(code);
+      learn(c, t, before, out);
       if (out != null && out.startsWith("#do:")) { act(c, t, out.substring(4)); out = null; }
     }
     log(c, "key " + code + " -> " + (state.equals("run") ? "run" : line(c, t)));
     prefs(c).edit().putString("state", state).putString("app", t.app).putString("draft", t.draft).putString("after", t.after)
         .putString("kd", keptDraft).putString("ka", keptAfter).putInt("note", note).putInt("chips", chips).putInt("best", best).apply();
     return out;
+  }
+
+  // counts the last finished word; words used twice or more come first in suggestions
+  static void learn(Context c, Typer t, String before, String out) {
+    String now = t.draft + t.after, text = null;
+    if (out != null && !out.startsWith("#do:")) text = out;
+    else if (now.endsWith(" ") && !before.endsWith(" ")) text = now;
+    if (text == null || t.app.equals("search")) return;
+    String[] parts = text.toLowerCase().trim().split("[^a-z]+");
+    String w = parts[parts.length - 1];
+    if (w.length() < 2) return;
+    try {
+      org.json.JSONObject f = new org.json.JSONObject(prefs(c).getString("freq", "{}"));
+      f.put(w, f.optInt(w) + 1);
+      prefs(c).edit().putString("freq", f.toString()).apply();
+      t.learned(f);
+    } catch (Exception e) { }
   }
 
   static void load(Context c, Typer t) {
@@ -55,6 +74,7 @@ class Apps {
     t.app = p.getString("app", "msg");
     t.draft = p.getString("draft", "");
     t.after = p.getString("after", "");
+    try { t.learned(new org.json.JSONObject(p.getString("freq", "{}"))); } catch (Exception e) { }
     keptDraft = p.getString("kd", "");
     keptAfter = p.getString("ka", "");
     note = p.getInt("note", -1);
@@ -75,6 +95,11 @@ class Apps {
       t.draft = t.after = ""; t.app = "search"; note = -1;
     } else if (what.equals("Game")) { state = "library"; sel = 0; }
     else if (what.equals("Exit")) leave(t);
+    else if (what.equals("Volume")) {
+      int v = prefs(c).getInt("vol", 50) % 100 + 25;
+      prefs(c).edit().putInt("vol", v).apply();
+      if (WatchService.live != null) WatchService.live.notifyWatch("Volume", v + "%");
+    }
     else if (what.equals("Voice")) {
       boolean on = !prefs(c).getBoolean("speak", false);
       prefs(c).edit().putBoolean("speak", on).apply();

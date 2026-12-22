@@ -311,13 +311,39 @@ public class WatchService extends Service {
   }
 
   void speak(String s, boolean force) {
-    if (!force && !getSharedPreferences("apps", 0).getBoolean("speak", false)) return;
-    boolean routed = false;
-    for (android.media.AudioDeviceInfo d : getSystemService(android.media.AudioManager.class).getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS))
-      if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) routed = true;
-    if (!routed) { if (force) notifyWatch("Audio", "Watch is not a Bluetooth audio device"); return; }
-    if (tts != null) tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "w");
-    else tts = new android.speech.tts.TextToSpeech(this, st -> tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "w"));
+    android.content.SharedPreferences p = getSharedPreferences("apps", 0);
+    if (!force && !p.getBoolean("speak", false)) return;
+    android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+    android.media.AudioDeviceInfo watch = null;
+    java.util.List<android.media.AudioDeviceInfo> ds = Build.VERSION.SDK_INT >= 31 ? am.getAvailableCommunicationDevices()
+        : java.util.Arrays.asList(am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS));
+    for (android.media.AudioDeviceInfo d : ds) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) watch = d;
+    if (watch == null) { if (force) notifyWatch("Audio", "Watch is not a call-audio device"); return; }
+    am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+    if (Build.VERSION.SDK_INT >= 31) am.setCommunicationDevice(watch);
+    else { am.startBluetoothSco(); am.setBluetoothScoOn(true); }
+    try {
+      am.setStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL, am.getStreamMaxVolume(android.media.AudioManager.STREAM_VOICE_CALL) * p.getInt("vol", 50) / 100, 0);
+    } catch (Exception e) { }
+    Runnable say = () -> {
+      tts.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
+          .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+      tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+        public void onStart(String id) { }
+        public void onError(String id) { h.post(() -> release()); }
+        public void onDone(String id) { h.post(() -> release()); }
+      });
+      tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "w");
+    };
+    if (tts != null) say.run();
+    else tts = new android.speech.tts.TextToSpeech(this, st -> say.run());
+  }
+
+  void release() {
+    android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+    if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+    else { am.setBluetoothScoOn(false); am.stopBluetoothSco(); }
+    am.setMode(android.media.AudioManager.MODE_NORMAL);
   }
 
   void termux(String... args) {

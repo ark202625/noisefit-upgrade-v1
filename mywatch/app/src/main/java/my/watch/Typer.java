@@ -3,7 +3,7 @@ import java.util.*;
 
 // keys: 1/2 confirm, 3 previous, 4 next, 5 volume up, 6 volume down
 class Typer {
-  final String[] words;
+  String[] words, base;
   String draft = "";
   int pos, idx;
   char mode = 'L';
@@ -12,7 +12,16 @@ class Typer {
   Listener.Target chosen;
   String after = "";
   String app = "msg"; // msg, search or edit
-  Typer(String[] w) { words = w; }
+  Typer(String[] w) { words = w; base = w; }
+
+  void learned(org.json.JSONObject f) {
+    List<String> l = new ArrayList<>();
+    for (Iterator<String> k = f.keys(); k.hasNext(); ) { String w = k.next(); if (f.optInt(w) >= 2) l.add(w); }
+    l.sort((a, b) -> f.optInt(b) - f.optInt(a));
+    LinkedHashSet<String> all = new LinkedHashSet<>(l.subList(0, Math.min(300, l.size())));
+    all.addAll(Arrays.asList(base));
+    words = all.toArray(new String[0]);
+  }
 
   String frag() { return draft.substring(draft.lastIndexOf(' ') + 1); }
   List<String> suggestions() {
@@ -91,7 +100,7 @@ class Typer {
         case "group":
           items.clear(); idx = 0;
           if (val.equals("Messages")) { add("app", "WhatsApp"); add("app", "Instagram"); }
-          else { add("do", "Notepad"); add("do", "Game"); add("do", "Voice"); }
+          else { add("do", "Notepad"); add("do", "Game"); add("do", "Voice"); add("do", "Volume"); }
           break;
         case "space": space(); close(); break;
         case "app":
