@@ -64,6 +64,14 @@ public class SettingsActivity extends Activity {
     seek("Seconds between parts", "set", "gap", 4, 1, 8, 1000 / 1000, " s");
     seek("Game message time", "set", "flash", 1500, 5, 40, 100, " tenths of a second");
 
+    title("Watch keypad");
+    toggle("Dial 0000 + number to type it", "set", "keypad", true, false);
+    MainActivity.button(this, l, "Allow keypad input", () -> {
+      if (android.os.Build.VERSION.SDK_INT < 29) { MainActivity.show("Needs Android 10 or newer"); return; }
+      startActivityForResult(getSystemService(android.app.role.RoleManager.class)
+          .createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_REDIRECTION), 3);
+    });
+
     title("Messages");
     MainActivity.button(this, l, "Allow message access", () -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
     EditText people = new EditText(this);

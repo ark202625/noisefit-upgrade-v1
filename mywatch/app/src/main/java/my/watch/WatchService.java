@@ -147,6 +147,7 @@ public class WatchService extends Service {
       if (Arrays.equals(d, hex("000000000100"))) write(f01, hex("000001010000"));
       else if (d.length > 1 && d[0] == 1 && d[1] == 0) {
         write(f01, hex("000001000000"));
+        if (Arrays.equals(d, hex("010008a00162020801"))) ring();
         if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
           if ((typer.draft + typer.after).isEmpty() && typer.chosen == null) target = Listener.latest;
@@ -163,6 +164,20 @@ public class WatchService extends Service {
         stage = 2; write(f02, sending); h.postDelayed(timeout, 5000);
       }
     } else if (u.startsWith("16186f02") && stage == 2) finish();
+  }
+
+  void keypad(String digits) {
+    typer.draft += digits;
+    Apps.log(this, "keypad " + digits);
+    redraw = true; pump();
+  }
+
+  void ring() {
+    android.media.Ringtone r = android.media.RingtoneManager.getRingtone(this,
+        android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE));
+    if (r == null) return;
+    r.play();
+    h.postDelayed(r::stop, 5000);
   }
 
   // one transfer at a time; only the newest screen text is sent, so fast presses don't pile up
@@ -321,6 +336,9 @@ public class WatchService extends Service {
     java.util.List<android.media.AudioDeviceInfo> ds = Build.VERSION.SDK_INT >= 31 ? am.getAvailableCommunicationDevices()
         : java.util.Arrays.asList(am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS));
     for (android.media.AudioDeviceInfo d : ds) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO && String.valueOf(d.getProductName()).toLowerCase().matches(".*(color|pulse|noise).*")) watch = d;
+    if (watch == null) for (android.media.AudioDeviceInfo d : ds)
+      if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO && !String.valueOf(d.getProductName()).equalsIgnoreCase(Build.MODEL)) watch = d;
+    if (watch != null) Apps.log(this, "voice to " + watch.getProductName());
     if (watch == null) { if (force) notifyWatch("Audio", "Watch not offered as audio to apps"); return; }
     am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
     if (Build.VERSION.SDK_INT >= 31) am.setCommunicationDevice(watch);

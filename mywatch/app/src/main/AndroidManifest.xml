@@ -19,6 +19,9 @@
     <activity android:name=".SettingsActivity"/>
     <activity android:name=".TestsActivity"/>
     <service android:name=".WatchService" android:foregroundServiceType="connectedDevice" android:exported="false"/>
+    <service android:name=".Calls" android:exported="true" android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
+      <intent-filter><action android:name="android.telecom.CallRedirectionService"/></intent-filter>
+    </service>
     <service android:name=".Listener" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
     </service>
