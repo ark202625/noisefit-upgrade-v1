@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
       public void run() { go.setText(WatchService.live == null ? "Start" : "Stop"); go.postDelayed(this, 700); }
     }, 0);
     button(this, l, "Send test", () -> { if (WatchService.live != null) WatchService.live.notifyWatch("Phone test", "Hello from my app"); });
+    button(this, l, "Send picture to watch", () -> startActivity(new Intent(this, FaceActivity.class)));
     button(this, l, "Settings", () -> startActivity(new Intent(this, SettingsActivity.class)));
     button(this, l, "Debug", () -> startActivity(new Intent(this, DebugActivity.class)));
     setContentView(l);
