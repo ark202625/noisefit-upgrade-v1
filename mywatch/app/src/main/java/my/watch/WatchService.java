@@ -152,7 +152,7 @@ public class WatchService extends Service {
         if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
           if ((typer.draft + typer.after).isEmpty() && typer.chosen == null) target = Listener.latest;
-          String sent = Apps.press(this, typer, d[8]);
+          String sent = Browser.on ? Browser.press(this, d[8]) : Apps.press(this, typer, d[8]);
           if (typer.chosen != null) target = typer.chosen;
           if (sent != null) typer.chosen = null;
           if (sent != null) { MainActivity.show("Sent: " + sent); route(sent); }
@@ -196,7 +196,7 @@ public class WatchService extends Service {
     sending = messages.poll();
     if (sending == null) {
       if (!redraw) return;
-      redraw = false; sending = screen(Apps.line(this, typer));
+      redraw = false; sending = screen(Browser.on ? Browser.line() : Apps.line(this, typer));
       if (Run.flashed) { Run.flashed = false; h.postDelayed(() -> { redraw = true; pump(); }, getSharedPreferences("set", 0).getInt("flash", 1500)); }
     }
     tries = 0; hello();
@@ -300,6 +300,7 @@ public class WatchService extends Service {
 
   void web(String q) {
     String u = q.replace(". ", ".");
+    if (u.contains(".") && !u.contains(" ")) { Browser.history.clear(); Browser.open(this, "https://" + u); return; }
     if (u.isEmpty()) return;
     if (u.contains(" ") || !u.contains(".")) {
       tap("Search: " + q, "https://www.google.com/search?q=" + android.net.Uri.encode(q));
