@@ -14,7 +14,9 @@ public class WatchService extends Service {
   final ArrayDeque<Runnable> ops = new ArrayDeque<>();
   final ArrayDeque<byte[]> messages = new ArrayDeque<>();
   BluetoothAdapter bt; BluetoothLeScanner scanner; BluetoothGatt gatt;
-  BluetoothGattCharacteristic f01, f02;
+  BluetoothGattCharacteristic f01, f02, f04;
+  Face face;
+  final Runnable faceTimeout = () -> faceEnd("Face upload stopped: no reply at step " + (face == null ? "" : face.waiting + ", block " + (face.block + 1)));
   Typer typer;
   boolean busy, ready, redraw;
   byte[] sending; int tries, stage; // 0 idle, 1 sent hello, 2 sent payload
@@ -76,7 +78,7 @@ public class WatchService extends Service {
   void reconnect() {
     h.removeCallbacksAndMessages(null);
     if (gatt != null) gatt.close();
-    gatt = null; ops.clear(); messages.clear();
+    gatt = null; ops.clear(); messages.clear(); face = null;
     busy = ready = redraw = false; sending = null; stage = 0;
     h.postDelayed(this::scan, 2000);
   }
@@ -102,6 +104,7 @@ public class WatchService extends Service {
             Apps.log(WatchService.this, "char " + u + " props " + c.getProperties());
             if (u.startsWith("16186f01")) f01 = c;
             if (u.startsWith("16186f02")) f02 = c;
+            if (u.startsWith("16186f04")) f04 = c;
             if (u.startsWith("16186f0") || u.equals(uuid("0000aa03"))) subscribe(c);
           }
         h.postDelayed(() -> { ready = true; messages.add(hex("0100084432052a03880101")); pump(); }, 2000);
@@ -148,6 +151,11 @@ public class WatchService extends Service {
       if (Arrays.equals(d, hex("000000000100"))) write(f01, hex("000001010000"));
       else if (d.length > 1 && d[0] == 1 && d[1] == 0) {
         write(f01, hex("000001000000"));
+        if (face != null && d.length > 3 && d[2] == 8 && d[3] == 0x53 && face.waiting == 0) {
+          if (Arrays.equals(d, hex("010008533a042a020800"))) faceBlock();
+          else faceEnd("Watch refused the face");
+        }
+        if (face != null && d.length > 3 && d[2] == 8 && d[3] == 0x54) faceEnd("Watch face installed");
         if (Arrays.equals(d, hex("010008a00162020801"))) ring();
         if (Arrays.equals(d, hex("010008c0017200"))) { redraw = true; pump(); }
         if (d.length == 9 && Arrays.equals(Arrays.copyOf(d, 8), hex("010008c101720210"))) {
@@ -159,12 +167,49 @@ public class WatchService extends Service {
           redraw = true; pump();
         }
       }
+    } else if (u.startsWith("16186f04") && face != null) {
+      if (face.waiting == 1 && Arrays.equals(d, hex("000001010000"))) {
+        face.waiting = 2;
+        for (int i = 0; i < face.frames(); i++) write(f04, face.frame(i));
+        faceWait();
+      } else if (face.waiting == 2 && Arrays.equals(d, hex("000001000000"))) {
+        face.block++;
+        if (face.block < face.blocks()) faceBlock();
+        else { face.waiting = 3; faceWait(); }
+      }
     } else if (u.startsWith("16186f02") && stage == 1) {
       if (Arrays.equals(d, hex("000001010000"))) {
         h.removeCallbacks(timeout);
         stage = 2; write(f02, sending); h.postDelayed(timeout, 5000);
       }
     } else if (u.startsWith("16186f02") && stage == 2) finish();
+  }
+
+  void sendFace(byte[] data, int id) {
+    if (!ready || f04 == null) { MainActivity.show("Watch not connected"); return; }
+    if (face != null) { MainActivity.show("A face is already uploading"); return; }
+    if (!Face.valid(data)) { MainActivity.show("Not a complete face file"); return; }
+    face = new Face(data, id);
+    messages.add(face.offer());
+    faceWait();
+    pump();
+  }
+
+  void faceWait() { h.removeCallbacks(faceTimeout); h.postDelayed(faceTimeout, 15000); }
+
+  void faceBlock() {
+    face.waiting = 1;
+    if (face.block % 10 == 0) MainActivity.show("Face " + (100 * face.block / face.blocks()) + "%");
+    write(f04, face.hello());
+    faceWait();
+  }
+
+  void faceEnd(String why) {
+    h.removeCallbacks(faceTimeout);
+    face = null;
+    MainActivity.show(why);
+    Apps.log(this, why);
+    pump();
   }
 
   void keypad(String digits) {
@@ -192,7 +237,7 @@ public class WatchService extends Service {
 
   // one transfer at a time; only the newest screen text is sent, so fast presses don't pile up
   void pump() {
-    if (!ready || stage != 0) return;
+    if (!ready || stage != 0 || (face != null && face.waiting > 0)) return;
     sending = messages.poll();
     if (sending == null) {
       if (!redraw) return;
